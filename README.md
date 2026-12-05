@@ -25,7 +25,7 @@ Without it, finished sessions show ⚪.
 
 ## Install
 
-Needs the Claude desktop app (the Code tab) and Claude Code 2.1.308 or newer, since it's built on Claude Code's plugin hooks modules, which are early access.
+Needs the Claude desktop app (the Code tab) or T3 Code, plus Claude Code 2.1.308 or newer, since it's built on Claude Code's plugin hooks modules, which are early access.
 
 ```bash
 claude plugin marketplace add DHRlabs/session-lights
@@ -59,6 +59,8 @@ Hermes has no list of background tasks at the end of a turn, so ⚙️ clears wh
 ## T3 Code
 
 The lights work in T3 Code with no extra setup. T3 runs Claude Code, so once the Claude plugin above is installed, threads get the same lights, with the same meanings. The light goes in front of the thread title, through T3's own thread tools.
+
+The ❓ for a turn that ended on a question doesn't appear in T3, because that signal comes from the desktop app's wrap_up tool, which T3 lacks. ❓ during a question or plan approval still works.
 
 It only applies to threads that use the Claude provider, since other providers don't run this plugin. As in Hermes, a thread shows no light until it has a title.
 

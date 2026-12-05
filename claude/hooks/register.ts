@@ -81,6 +81,10 @@ const flush = async ($: EngineInterface) => {
       const title = String((threadId ? parsed.thread?.title : parsed.title) ?? '')
       const base = title.replace(PREFIX, '')
       if (!base) return
+      // T3 shows a provisional title while it generates one; renaming then would cancel the generation.
+      if (threadId && parsed.thread?.titleRegeneration) return
+      // T3 rejects titles over 512 characters.
+      if (threadId && `${light} ${base}`.length > 512) return
       if (title !== `${light} ${base}`) {
         await $.tool.call(
           (threadId
