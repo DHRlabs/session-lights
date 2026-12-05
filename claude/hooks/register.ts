@@ -108,15 +108,15 @@ const flush = async ($: EngineInterface) => {
     }
   } finally {
     busy = false
-  }
-  // Scheduled after busy is released; one timer at a time.
-  if (generating && !retryTimer && retries < RETRY_MAX) {
-    retries++
-    retryTimer = true
-    $.clock.after(RETRY_MS, () => {
-      retryTimer = false
-      void flush($).catch(() => undefined)
-    })
+    // Scheduled after busy is released; one timer at a time.
+    if (generating && !retryTimer && retries < RETRY_MAX) {
+      retries++
+      retryTimer = true
+      $.clock.after(RETRY_MS, () => {
+        retryTimer = false
+        void flush($).catch(() => undefined)
+      })
+    }
   }
 }
 
