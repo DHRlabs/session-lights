@@ -69,7 +69,7 @@ let retryTimer = false
 
 const show = ($: EngineInterface, light: string) => {
   want = light
-  retries = 0
+  if (!retryTimer) retries = 0
   $.clock.after(0, () => void flush($).catch(() => undefined))
 }
 
@@ -88,12 +88,14 @@ const flush = async ($: EngineInterface) => {
       const parsed = JSON.parse(String(got.text))
       const title = String((threadId ? parsed.thread?.title : parsed.title) ?? '')
       const base = title.replace(PREFIX, '')
-      if (!base) return
       // T3 shows a provisional title while it generates one; renaming then would cancel the generation.
+      // Forgetting what was shown makes the retry apply the light again once generation settles.
       if (threadId && parsed.thread?.titleRegeneration) {
+        shown = undefined
         generating = true
         return
       }
+      if (!base) return
       // T3 rejects titles over 512 characters.
       if (threadId && `${light} ${base}`.length > 512) return
       if (title !== `${light} ${base}`) {
