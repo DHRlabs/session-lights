@@ -2,6 +2,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 const GET = 'mcp__ccd_session_mgmt__get_session'
 const RENAME = 'mcp__ccd_session_mgmt__set_session_title'
+const T3_GET = 'mcp__t3-code__t3_thread_read'
+const T3_RENAME = 'mcp__t3-code__t3_thread_update'
+const TITLE_TOOLS = new Set([GET, RENAME, T3_GET, T3_RENAME])
 
 const WORKING = '⚙️'
 const PERMISSION = '🔐'
@@ -69,12 +72,21 @@ const flush = async ($: EngineInterface) => {
   try {
     while (want !== shown) {
       const light = want as string
-      const got = await $.tool.call({ tool: GET, session_id: 'self' } as never)
-      const title = String(JSON.parse(String(got.text)).title ?? '')
+      // T3 Code sets T3CODE_THREAD_ID; the desktop app has its own session tools.
+      const threadId = await $.env.get('T3CODE_THREAD_ID')
+      const got = threadId
+        ? await $.tool.call({ tool: T3_GET, threadId, limit: 1, maxCharsPerItem: 1 } as never)
+        : await $.tool.call({ tool: GET, session_id: 'self' } as never)
+      const parsed = JSON.parse(String(got.text))
+      const title = String((threadId ? parsed.thread?.title : parsed.title) ?? '')
       const base = title.replace(PREFIX, '')
       if (!base) return
       if (title !== `${light} ${base}`) {
-        await $.tool.call({ tool: RENAME, session_id: 'self', title: `${light} ${base}` } as never)
+        await $.tool.call(
+          (threadId
+            ? { tool: T3_RENAME, action: 'rename', threadId, title: `${light} ${base}` }
+            : { tool: RENAME, session_id: 'self', title: `${light} ${base}` }) as never,
+        )
       }
       shown = light
     }
@@ -95,7 +107,7 @@ export const register: Register = on => {
 
   on('tool.check', async ($, e, next) => {
     const ours = next.origin.plugin === $.plugin.name
-    if (ours && (e.tool === GET || e.tool === RENAME)) return { decision: 'allow' }
+    if (ours && TITLE_TOOLS.has(e.tool)) return { decision: 'allow' }
     const verdict = await next(e)
     // An ask is not yet a person's: a mode or a classifier (auto mode's, the browser's site check) may settle it.
     if (!ours && verdict.decision === 'ask' && e.tool_use_id) {

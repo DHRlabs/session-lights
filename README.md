@@ -56,11 +56,17 @@ Restart the Hermes gateway if it's running. The light is part of the stored sess
 
 Hermes has no list of background tasks at the end of a turn, so ⚙️ clears when the reply lands, even if something is still running.
 
+## T3 Code
+
+The lights work in T3 Code with no extra setup. T3 runs Claude Code, so once the Claude plugin above is installed, threads get the same lights, with the same meanings. The light goes in front of the thread title, through T3's own thread tools.
+
+It only applies to threads that use the Claude provider, since other providers don't run this plugin. As in Hermes, a thread shows no light until it has a title.
+
 ## How it works
 
-It's one small hooks module, [claude/hooks/register.ts](claude/hooks/register.ts). It listens for a turn starting, a permission prompt, a question or plan approval, and a turn ending, then renames the session through the desktop app's own session tools, so it only ever touches the session it's running in. Those two calls are allowed without a prompt, and nothing else is.
+It's one small hooks module, [claude/hooks/register.ts](claude/hooks/register.ts). It listens for a turn starting, a permission prompt, a question or plan approval, and a turn ending, then renames the session through the desktop app's own session tools (or T3 Code's thread tools), so it only ever touches the session it's running in. Those four calls are allowed without a prompt, and nothing else is.
 
-In the terminal, with no desktop app around, it does nothing.
+In the terminal, with neither the desktop app nor T3 Code around, it does nothing.
 
 ## License
 
