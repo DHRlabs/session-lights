@@ -68,7 +68,7 @@ It only applies to threads that use the Claude provider, since other providers d
 
 It's one small hooks module, [claude/hooks/register.ts](claude/hooks/register.ts). It listens for a turn starting, a permission prompt, a question or plan approval, and a turn ending, then renames the session through the desktop app's own session tools (or T3 Code's thread tools), so it only ever touches the session it's running in. Those four calls are allowed without a prompt, and nothing else is.
 
-In the terminal, with neither the desktop app nor T3 Code around, it does nothing.
+In the terminal, with neither the desktop app nor T3 Code around, it leaves titles alone (it can still write its local log).
 
 ## License
 

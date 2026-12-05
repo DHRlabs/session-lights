@@ -61,14 +61,22 @@ const helpersWorking = async ($: EngineInterface, except?: string) => {
   return agents.some(a => a.id !== except && !a.teammateId && LIVE.has(a.status))
 }
 
+// While T3 generates a title, the light waits and flush tries again every RETRY_MS, up to RETRY_MAX times per request.
+const RETRY_MS = 2000
+const RETRY_MAX = 30
+let retries = 0
+let retryTimer = false
+
 const show = ($: EngineInterface, light: string) => {
   want = light
+  retries = 0
   $.clock.after(0, () => void flush($).catch(() => undefined))
 }
 
 const flush = async ($: EngineInterface) => {
   if (busy) return
   busy = true
+  let generating = false
   try {
     while (want !== shown) {
       const light = want as string
@@ -82,7 +90,10 @@ const flush = async ($: EngineInterface) => {
       const base = title.replace(PREFIX, '')
       if (!base) return
       // T3 shows a provisional title while it generates one; renaming then would cancel the generation.
-      if (threadId && parsed.thread?.titleRegeneration) return
+      if (threadId && parsed.thread?.titleRegeneration) {
+        generating = true
+        return
+      }
       // T3 rejects titles over 512 characters.
       if (threadId && `${light} ${base}`.length > 512) return
       if (title !== `${light} ${base}`) {
@@ -93,9 +104,19 @@ const flush = async ($: EngineInterface) => {
         )
       }
       shown = light
+      retries = 0
     }
   } finally {
     busy = false
+  }
+  // Scheduled after busy is released; one timer at a time.
+  if (generating && !retryTimer && retries < RETRY_MAX) {
+    retries++
+    retryTimer = true
+    $.clock.after(RETRY_MS, () => {
+      retryTimer = false
+      void flush($).catch(() => undefined)
+    })
   }
 }
 
