@@ -70,7 +70,15 @@ let retryTimer = false
 const show = ($: EngineInterface, light: string) => {
   want = light
   if (!retryTimer) retries = 0
-  $.clock.after(0, () => void flush($).catch(() => undefined))
+  $.clock.after(0, () => void flush($).catch(err => note($, 'flush failed', { error: String(err) })))
+}
+
+// The turn's end light is written before turn.complete returns, the latest point T3 Code may still accept the rename.
+const showNow = async ($: EngineInterface, light: string) => {
+  want = light
+  if (!retryTimer) retries = 0
+  for (let i = 0; busy && i < 100; i++) await new Promise<void>(done => $.clock.after(50, done))
+  await flush($).catch(err => note($, 'flush failed', { error: String(err) }))
 }
 
 const flush = async ($: EngineInterface) => {
@@ -99,11 +107,13 @@ const flush = async ($: EngineInterface) => {
       // T3 rejects titles over 512 characters.
       if (threadId && `${light} ${base}`.length > 512) return
       if (title !== `${light} ${base}`) {
-        await $.tool.call(
+        const renamed = await $.tool.call(
           (threadId
             ? { tool: T3_RENAME, action: 'rename', threadId, title: `${light} ${base}` }
             : { tool: RENAME, session_id: 'self', title: `${light} ${base}` }) as never,
         )
+        // T3 refuses a rename once the run has ended; a Stop hook outside this plugin carries that light in T3.
+        if (String(renamed.text).includes('OrchestratorMcpFailure')) note($, 'rename refused', { light, text: String(renamed.text).slice(0, 200) })
       }
       shown = light
       retries = 0
@@ -186,9 +196,9 @@ export const register: Register = on => {
       waiting.clear()
       asking.clear()
       replyLight = e.answer.match(TICKER)?.at(-1) ?? NO_LIGHT
-      if (e.reason === 'error' || e.reason === 'refusal') show($, FAILED)
-      else if (blocked && e.reason === 'answer') show($, QUESTION)
-      else show($, (await helpersWorking($).catch(() => false)) ? WORKING : replyLight)
+      if (e.reason === 'error' || e.reason === 'refusal') await showNow($, FAILED)
+      else if (blocked && e.reason === 'answer') await showNow($, QUESTION)
+      else await showNow($, (await helpersWorking($).catch(() => false)) ? WORKING : replyLight)
     } else if (!inTurn && want === WORKING && !(await helpersWorking($, e.agentId).catch(() => true))) {
       show($, replyLight)
     }

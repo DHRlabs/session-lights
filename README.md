@@ -60,6 +60,8 @@ Hermes has no list of background tasks at the end of a turn, so ⚙️ clears wh
 
 The lights work in T3 Code with no extra setup. T3 runs Claude Code, so once the Claude plugin above is installed, threads get the same lights, with the same meanings. The light goes in front of the thread title, through T3's own thread tools.
 
+T3 can close a run before the plugin's turn-end rename lands. T3 then refuses the rename, and the title keeps ⚙️. A Stop hook that renames the thread while the run is still open covers this. The plugin logs each refused rename.
+
 The ❓ for a turn that ended on a question doesn't appear in T3, because that signal comes from the desktop app's wrap_up tool, which T3 lacks. ❓ during a question or plan approval still works.
 
 It only applies to threads that use the Claude provider, since other providers don't run this plugin. As in Hermes, a thread shows no light until it has a title.
